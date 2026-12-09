@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ห้องแล็บ pH</title>
+<meta name="claude:search" content="เกมเคมีเรื่องกรด-เบส มีสามสถานี คัดแยกสารเป็นกรด กลาง หรือเบส ไทเทรตเสมือนจริงพร้อมกราฟและอินดิเคเตอร์ที่เปลี่ยนสี และควิซทฤษฎีกับโจทย์คำนวณ pH มีตารางอันดับของห้องที่ครูรวมจากรหัสคะแนน เล่นได้ทั้งมือถือและคอมพิวเตอร์ หน้าตาเหมือนกระดาษ pH และสมุดแล็บ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE classroom game: exact chemistry, a little playful
+   IDEA a school lab bench: pH paper and its colour chart, a burette, a lab notebook
+   PICTURE the indicator colour itself: chart chips, a bottle that reveals its colour, the flask and its curve
+   COLOUR quiet graphite surfaces; colour lives only in indicator chips, liquids and the three answer keys
+   TYPE Kanit 500 for titles, IBM Plex Sans Thai for text, IBM Plex Mono for figures and keycaps
+   LAYOUT one-screen app, 56px bar; titration splits flask | curve on wide, stacks on phone */
+:root{color-scheme:light dark;--bg:light-dark(#fafaf8,#141415);--card:light-dark(#ffffff,#1a1a1c);--raised:light-dark(#f1f0ec,#232325);--ink:light-dark(#18181a,#ededed);--ink2:light-dark(#4f4f55,#a7a7ad);--mut:light-dark(#6e6e75,#8c8c92);--line:light-dark(rgba(24,24,26,.1),rgba(237,237,237,.1));--glass:light-dark(#e3e9ec,#2b3136);--acid:#c8361f;--neu:#1f8446;--base:#2f4fbf;--ease:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Kanit,"IBM Plex Sans Thai",sans-serif;font-weight:500;line-height:1.15;margin:0}
+.mono,.num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 16px;background:var(--card);touch-action:manipulation;transition:background-color .15s,border-color .15s,transform .1s}
+button:hover{background:var(--raised)}
+button:active{transform:scale(.98)}
+:focus-visible{outline:2px solid var(--base);outline-offset:2px}
+.pri{background:var(--ink);color:var(--bg);border-color:transparent;font-weight:500}
+.pri:hover{background:var(--ink);opacity:.9}
+kbd{font:500 12px/1 "IBM Plex Mono",monospace;padding:3px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--card);color:var(--ink2);white-space:nowrap}
+.app{height:100%;display:grid;grid-template-rows:56px minmax(0,1fr)}
+.top{display:flex;align-items:center;gap:8px;padding:0 max(16px,env(safe-area-inset-left,0px)) 0 max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);background:var(--card)}
+.brand{display:flex;align-items:center;gap:8px;flex:1;font:500 18px Kanit,sans-serif;border:0;background:none;padding:0;min-height:40px;justify-content:flex-start}
+.brand:hover{background:none}
+.top .ic{min-height:36px;padding:6px 12px;display:flex;align-items:center;gap:8px;font-size:14px;border-color:transparent;background:none}
+.top .ic:hover{background:var(--raised)}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.screen{display:none;height:100%;overflow:auto;padding:24px max(16px,4vw) 32px}
+.screen.on{display:block}
+.wrap{max-width:1080px;margin:0 auto}
+.ink2{color:var(--ink2)}.mut{color:var(--mut)}
+.ok{color:var(--neu)}.bad{color:var(--acid)}
+/* chart chips: the signature */
+.chart{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:4px}
+.chart i{display:block;aspect-ratio:1/1.15;border-radius:4px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
+.chart-n{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:4px;margin-top:4px;font:400 12px "IBM Plex Mono",monospace;color:var(--mut);text-align:center}
+.chart-k{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-top:8px}
+/* menu */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:32px;align-items:center;margin-bottom:32px}
+.hero h2{font-size:clamp(30px,4.4vw,44px);text-wrap:balance}
+.hero p{margin:12px 0 0;color:var(--ink2);max-width:34rem}
+.plate{padding:20px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.plate .cap{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--mut);margin-bottom:12px}
+.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{display:grid;grid-template-rows:112px auto;gap:16px;text-align:left;padding:20px;border-radius:16px;background:var(--card);min-height:0}
+.card svg{width:100%;height:112px}
+.card .no{font:400 12px "IBM Plex Mono",monospace;color:var(--mut)}
+.card h3{font-size:21px;margin:4px 0}
+.card p{margin:0;font-size:15px;color:var(--ink2)}
+.card .best{font:400 13px "IBM Plex Mono",monospace;color:var(--mut);margin-top:12px}
+.boardlink{margin-top:16px;width:100%;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-radius:16px;text-align:left}
+.boardlink span{color:var(--ink2);font-size:15px}
+.hint{font-size:13px;color:var(--mut);margin-top:16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+/* HUD */
+.hud{display:flex;gap:32px;align-items:flex-end;margin-bottom:12px}
+.hud div{display:grid}
+.hud small{font-size:13px;color:var(--mut)}
+.hud b{font:500 24px/1.2 "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:3px;background:var(--raised);overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;background:var(--ink);transition:width .1s linear}
+.bar.low i{background:var(--acid)}
+/* sort */
+.sortg{display:grid;gap:16px;max-width:640px;margin:0 auto}
+.bottle{display:grid;grid-template-columns:120px minmax(0,1fr);gap:20px;align-items:center;padding:20px;border-radius:16px;background:var(--card);border:1px solid var(--line);touch-action:pan-y;user-select:none;transition:transform .2s var(--ease)}
+.bottle svg{width:120px;height:168px}
+.bottle .nm{font:500 clamp(24px,4.4vw,32px)/1.2 Kanit,sans-serif}
+.verdict{font:500 16px Kanit,sans-serif;margin-top:8px;min-height:1.5em}
+.fact{margin-top:4px;font-size:15px;color:var(--ink2);min-height:3.2em}
+.meter{position:relative;padding-top:28px}
+.mk{position:absolute;top:0;width:2px;height:calc(100% - 18px);margin-left:-1px;background:var(--ink);transition:left .5s var(--ease),opacity .2s}
+.mk span{position:absolute;top:0;left:50%;transform:translateX(-50%);font:500 13px "IBM Plex Mono",monospace;white-space:nowrap;background:var(--bg);padding:0 4px}
+.ans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ans button{min-height:64px;color:#fff;border:0;font:500 20px/1.2 Kanit,sans-serif;display:grid;justify-items:center;gap:4px}
+.ans button:hover{filter:brightness(1.08)}
+.ans kbd{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);color:#fff}
+.a{background:var(--acid)}.n{background:var(--neu)}.b{background:var(--base)}
+.a:hover{background:var(--acid)}.n:hover{background:var(--neu)}.b:hover{background:var(--base)}
+/* titration */
+.tg{display:grid;gap:16px;grid-template-columns:minmax(0,300px) minmax(0,1fr);grid-template-areas:"task task" "flask side"}
+.task{grid-area:task;padding:16px 20px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.task h3{font-size:20px}
+.task p{margin:4px 0 0;font-size:15px;color:var(--ink2)}
+.flask{grid-area:flask;position:relative;min-height:340px}
+.flask svg{position:absolute;inset:0;width:100%;height:100%}
+.side{grid-area:side;display:grid;gap:12px;align-content:start}
+.read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.read div{padding:8px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.read small{display:block;font-size:13px;color:var(--mut)}
+.read b{font:500 20px "IBM Plex Mono",monospace;white-space:nowrap}
+.read b.t{font:500 16px "IBM Plex Sans Thai",sans-serif;white-space:normal}
+.curve{position:relative;height:220px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.curve canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ctl button{min-height:64px;font:500 16px/1.2 Kanit,sans-serif;display:grid;justify-items:center;gap:4px}
+.pour{touch-action:none;user-select:none;-webkit-user-select:none}
+.pour.hold{background:var(--base);color:#fff;border-color:transparent}
+.drop{position:absolute;width:8px;height:11px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;pointer-events:none;animation:fall .45s ease-in forwards}
+@keyframes fall{to{transform:translateY(var(--d));opacity:.3}}
+.ov{position:fixed;inset:0;background:rgba(10,10,12,.45);display:none;place-items:center;padding:16px;z-index:5}
+.ov.on{display:grid}
+.box{width:min(560px,100%);max-height:100%;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.box h3{font-size:22px;margin-bottom:8px}
+.box p{margin:8px 0}
+.opts{display:grid;gap:8px;margin:16px 0}
+.opts button{text-align:left;display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:12px;align-items:center;padding:12px 16px}
+.opts small{color:var(--mut);font-size:13px}
+.sw{height:16px;border-radius:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+/* quiz */
+.qz{max-width:720px;margin:0 auto}
+.qq{font-size:clamp(21px,3.6vw,28px);margin:8px 0 20px;text-wrap:balance}
+.qo{display:grid;gap:8px}
+.qo button{text-align:left;font-size:17px;display:flex;gap:12px;align-items:center;padding:12px 16px}
+.qo button.right{border-color:var(--neu);background:color-mix(in srgb,var(--neu) 12%,var(--card))}
+.qo button.wrong{border-color:var(--acid);background:color-mix(in srgb,var(--acid) 10%,var(--card))}
+.ex{margin-top:16px;padding:16px;border-radius:12px;background:var(--raised);display:none}
+/* result */
+.res{max-width:560px;margin:4vh auto 0;text-align:center}
+.big{font:500 clamp(56px,13vw,84px)/1 "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;margin:12px 0}
+.rank{font:500 22px Kanit,sans-serif;display:inline-flex;align-items:center;gap:8px}
+.rank i{width:14px;height:16px;border-radius:3px;display:block}
+.res .row{justify-content:center}
+.res ul{text-align:left;padding-left:1.2em;color:var(--ink2)}
+/* board */
+.bg{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.bg h2{font-size:clamp(28px,4vw,36px)}
+.lbh{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+.lbh select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:6px 12px;font-size:16px}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:500;font-size:13px;color:var(--mut);text-align:left;padding:12px 12px 8px;border-bottom:1px solid var(--line)}
+td{padding:10px 12px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+tbody tr:nth-child(-n+3) td:first-child{font-weight:500;color:var(--ink)}
+td:first-child{color:var(--mut);width:3.5em}
+.tot{font-weight:500}
+.empty{padding:32px 20px;text-align:center;color:var(--ink2)}
+.panel{padding:20px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:grid;gap:12px}
+.panel h3{font-size:19px}
+label{font-size:13px;color:var(--ink2);display:grid;gap:4px}
+input,textarea{font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;width:100%}
+textarea{resize:vertical}
+.code{font:400 13px/1.5 "IBM Plex Mono",monospace;word-break:break-all}
+.mine{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:13px;color:var(--mut)}
+.mine b{display:block;font:500 16px "IBM Plex Mono",monospace;color:var(--ink)}
+details{margin-top:20px;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:0 20px}
+summary{cursor:pointer;padding:16px 0;font-weight:500}
+details[open]{padding-bottom:20px}
+details ol{padding-left:1.2em;color:var(--ink2);margin:8px 0 16px}
+pre{max-height:220px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font:400 12px/1.5 "IBM Plex Mono",monospace}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr);gap:20px}.st{grid-template-columns:minmax(0,1fr)}.card{grid-template-rows:auto;grid-template-columns:120px minmax(0,1fr);align-items:center}.card svg{height:96px}.bg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+.screen{padding:16px 16px 24px}
+.tg{grid-template-columns:minmax(0,110px) minmax(0,1fr);grid-template-areas:"task task" "flask curve" "read read" "ctl ctl";gap:12px}
+.side{display:contents}
+.read{grid-area:read}.curve{grid-area:curve;height:200px}.ctl{grid-area:ctl}
+.flask{min-height:200px}
+.task{padding:12px 16px}.task h3{font-size:18px}.task p{font-size:14px}
+.read b{font-size:17px}.read div{padding:8px}
+.ctl kbd,.ans kbd,.hint{display:none}
+.bottle{grid-template-columns:84px minmax(0,1fr);padding:16px;gap:16px}
+.bottle svg{width:84px;height:120px}
+.hud{gap:24px}
+.chart{gap:2px}.chart-n{gap:2px;font-size:11px}
+.hide-s{display:none}
+.top .ic span{display:none}
+}
+@media(max-width:420px){.card{grid-template-columns:minmax(0,1fr)}.card svg{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.drop{animation-duration:.01s}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+<button class="brand" id="brand" aria-label="ห้องแล็บ pH กลับเมนู"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="7" y="1.5" width="8" height="19" rx="2" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/><rect x="9" y="4" width="4" height="3" rx=".5" fill="#c8361f"/><rect x="9" y="9.5" width="4" height="3" rx=".5" fill="#e3b21c"/><rect x="9" y="15" width="4" height="3" rx=".5" fill="#2f4fbf"/></svg>ห้องแล็บ pH</button>
+<button class="ic" id="home" hidden><svg class="i" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg><span>เมนู</span></button>
+<button class="ic" id="tolb"><svg class="i" viewBox="0 0 24 24"><path d="M10 12h11"/><path d="M10 18h11"/><path d="M10 6h11"/><path d="M4 10h2"/><path d="M4 6h1v4"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg><span>อันดับ</span></button>
+<button class="ic" id="snd" aria-pressed="true" aria-label="เสียง"><svg class="i" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><g id="snd-on"><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/></g><g id="snd-off" style="display:none"><path d="M22 9l-6 6"/><path d="M16 9l6 6"/></g></svg></button>
+</header>
+<main style="min-height:0">
+
+<section class="screen on" id="menu"><div class="wrap">
+<div class="hero">
+<div><h2>ฝึกกรด-เบสผ่านสามสถานีทดลอง</h2><p>คัดแยกสารในชีวิตประจำวัน ไทเทรตหาความเข้มข้น แล้วตอบคำถามทฤษฎี คะแนนดีที่สุดของแต่ละสถานีส่งขึ้นตารางอันดับของห้องได้</p></div>
+<div class="plate"><div class="cap"><span>แผ่นเทียบสียูนิเวอร์ซัลอินดิเคเตอร์</span><span class="mono">pH 0–14</span></div><div class="chart" id="chart"></div><div class="chart-n" id="chartn"></div><div class="chart-k"><span>กรด</span><span>กลาง</span><span>เบส</span></div></div>
+</div>
+<div class="st">
+<button class="card" data-go="sort"><svg viewBox="0 0 240 112" aria-hidden="true"><g id="mbot"></g></svg><div><div class="no">สถานี 1</div><h3>คัดแยกสาร</h3><p>บอกให้ได้ว่าสารเป็นกรด กลาง หรือเบส ภายใน 45 วินาที</p><div class="best" id="b-sort"></div></div></button>
+<button class="card" data-go="titr"><svg viewBox="0 0 240 112" aria-hidden="true"><rect x="113" y="2" width="14" height="58" rx="3" fill="var(--glass)"/><rect x="115.5" y="14" width="9" height="44" fill="#a9d3f0"/><path d="M117 60h6l-1.5 12h-3z" fill="var(--glass)"/><path d="M107 76h26v8l26 24H81l26-24z" fill="var(--glass)"/><path d="M96 94h48l15 14H81z" fill="#ea5aa6"/></svg><div><div class="no">สถานี 2</div><h3>ไทเทรตเสมือนจริง</h3><p>เลือกอินดิเคเตอร์ หยดให้ตรงจุดยุติ แล้วคำนวณความเข้มข้น</p><div class="best" id="b-titr"></div></div></button>
+<button class="card" data-go="quiz"><svg viewBox="0 0 240 112" aria-hidden="true"><rect x="44" y="14" width="152" height="84" rx="12" fill="var(--raised)"/><text x="120" y="54" text-anchor="middle" font-family="Kanit" font-size="24" font-weight="500" fill="var(--ink)">H₃O⁺ + OH⁻</text><text x="120" y="82" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" fill="var(--mut)">pH + pOH = 14</text></svg><div><div class="no">สถานี 3</div><h3>ไขปริศนาโปรตอน</h3><p>10 ข้อ ทฤษฎีกรด-เบส อินดิเคเตอร์ และโจทย์คำนวณ pH</p><div class="best" id="b-quiz"></div></div></button>
+</div>
+<button class="boardlink" id="menulb"><div><h3 style="font-size:19px">ตารางอันดับของห้อง</h3><span id="lbpeek">กำลังโหลด</span></div><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+<div class="hint"><span>สถานี 1 <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd></span><span>สถานี 2 <kbd>Space</kbd> <kbd>D</kbd> <kbd>Enter</kbd></span><span>สถานี 3 <kbd>1</kbd>–<kbd>4</kbd></span><span>ค่า pH ของสารในชีวิตประจำวันเป็นค่าโดยประมาณ</span></div>
+</div></section>
+
+<section class="screen" id="sort"><div class="sortg">
+<div class="hud"><div><small>คะแนน</small><b id="s-sc">0</b></div><div><small>คอมโบ</small><b id="s-cb">×1</b></div><div><small>เวลา</small><b id="s-t">45</b></div></div>
+<div class="bar" id="s-barw" style="margin:0"><i id="s-bar" style="width:100%"></i></div>
+<div class="bottle" id="s-card">
+<svg viewBox="0 0 120 168" aria-hidden="true"><path d="M46 10h28v32c0 6 26 14 26 34v76c0 8-6 12-12 12H32c-6 0-12-4-12-12V76c0-20 26-28 26-34z" fill="var(--glass)"/><path id="s-liq" d="M24 92h72v60c0 6-4 9-9 9H33c-5 0-9-3-9-9z" fill="#b9c2c9" style="transition:fill .4s"/><rect x="42" y="2" width="36" height="12" rx="3" fill="var(--ink)"/><rect x="30" y="104" width="60" height="28" rx="4" fill="#fff" opacity=".92"/><text id="s-lab" x="60" y="123" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" font-weight="500" fill="#18181a">?</text><path d="M29 82c4-10 13-14 17-20" stroke="#fff" stroke-width="3" fill="none" opacity=".5" stroke-linecap="round"/></svg>
+<div><div class="nm" id="s-nm"></div><div class="verdict" id="s-vd"></div><div class="fact" id="s-fact"></div></div>
+</div>
+<div class="meter"><div class="mk" id="s-mk" style="left:50%;opacity:0"><span id="s-mkv"></span></div><div class="chart" id="s-chart"></div><div class="chart-n" id="s-chartn"></div></div>
+<div class="ans"><button class="a" data-k="a">กรด<kbd>←</kbd></button><button class="n" data-k="n">กลาง<kbd>↓</kbd></button><button class="b" data-k="b">เบส<kbd>→</kbd></button></div>
+</div></section>
+
+<section class="screen" id="titr"><div class="wrap tg">
+<div class="task"><h3 id="t-h"></h3><p id="t-p"></p></div>
+<div class="flask" id="t-fig"><svg id="t-svg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMax meet" aria-label="บิวเรตต์และขวดรูปชมพู่">
+<rect x="91" y="4" width="18" height="150" rx="4" fill="var(--glass)"/>
+<rect id="t-bl" x="94" y="8" width="12" height="140" fill="#a9d3f0"/>
+<g id="t-gr" stroke="var(--mut)" stroke-width="1"></g>
+<rect x="84" y="158" width="32" height="8" rx="3" fill="var(--mut)"/>
+<path d="M95 154h10l-3 22h-4z" fill="var(--glass)"/>
+<defs><clipPath id="fc"><path d="M82 196v38L30 284q-3 10 9 10h122q12 0 9-10l-52-50v-38z"/></clipPath></defs>
+<path d="M78 192h44v6h-4v36l52 50q4 14-10 14H40q-14 0-10-14l52-50v-36h-4z" fill="var(--glass)"/>
+<rect id="t-liq" x="20" y="250" width="160" height="50" clip-path="url(#fc)" fill="#eef2f5" style="transition:fill .35s"/>
+<path d="M44 282l40-40" stroke="#fff" stroke-width="3" opacity=".45" stroke-linecap="round"/>
+</svg></div>
+<div class="side">
+<div class="read"><div><small>ไทแทรนต์ที่ใช้</small><b id="t-v">0.00 mL</b></div><div><small>pH มิเตอร์</small><b id="t-ph">–</b></div><div><small>อินดิเคเตอร์</small><b class="t" id="t-in">–</b></div></div>
+<div class="curve"><canvas id="t-cv"></canvas></div>
+<div class="ctl"><button id="t-d">หยดเดียว<kbd>D</kbd></button><button id="t-pour" class="pour">กดค้างเปิดก๊อก<kbd>Space</kbd></button><button id="t-stop" class="pri">ถึงจุดยุติ<kbd>Enter</kbd></button></div>
+</div>
+</div></section>
+
+<section class="screen" id="quiz"><div class="qz">
+<div class="hud"><div><small>ข้อ</small><b id="q-n">1/10</b></div><div><small>คะแนน</small><b id="q-sc">0</b></div><div><small>เวลา</small><b id="q-t">20</b></div></div>
+<div class="bar" id="q-barw"><i id="q-bar" style="width:100%"></i></div>
+<h2 class="qq" id="q-q"></h2>
+<div class="qo" id="q-o"></div>
+<div class="ex" id="q-ex"></div>
+<div class="row"><button class="pri" id="q-next" hidden>ข้อต่อไป</button></div>
+</div></section>
+
+<section class="screen" id="result"><div class="res">
+<p class="mut" id="r-m" style="margin:0"></p>
+<div class="big" id="r-s">0</div>
+<div class="rank"><i id="r-c"></i><span id="r-r"></span></div>
+<p id="r-b" class="ink2"></p>
+<div id="r-x"></div>
+<div class="row"><button class="pri" id="r-again">เล่นอีกครั้ง</button><button id="r-send">ส่งคะแนนเข้าตารางอันดับ</button></div>
+</div></section>
+
+<section class="screen" id="board"><div class="wrap">
+<div class="bg">
+<div>
+<div class="lbh"><div><h2>ตารางอันดับของห้อง</h2><div class="mut" id="lb-up" style="font-size:13px;margin-top:4px"></div></div><select id="lb-room" aria-label="เลือกห้อง"></select></div>
+<div class="tbl" id="lb-t"></div>
+</div>
+<div class="panel">
+<h3>ส่งคะแนนของฉัน</h3>
+<p class="ink2" style="margin:0;font-size:14px">ใส่ชื่อและห้อง แล้วคัดลอกรหัสส่งให้ครู ครูจะนำขึ้นตาราง</p>
+<label>ชื่อเล่นหรือชื่อที่จะแสดง<input id="me-n" maxlength="24" autocomplete="off"></label>
+<label>ห้อง<input id="me-r" maxlength="12" placeholder="ม.5/1" autocomplete="off"></label>
+<div class="mine"><div>คัดแยก<b id="me-s">0</b></div><div>ไทเทรต<b id="me-t">0</b></div><div>ควิซ<b id="me-q">0</b></div></div>
+<label>รหัสคะแนน<textarea id="me-code" class="code" rows="3" readonly></textarea></label>
+<button class="pri" id="me-copy">คัดลอกรหัส</button>
+</div>
+</div>
+<details id="teach"><summary>สำหรับครู: รวมรหัสและอัปเดตตาราง</summary>
+<ol><li>วางรหัสคะแนนที่นักเรียนส่งมาลงในช่องด้านล่าง วางรวมกันหลายคนได้เลย</li><li>กด "ตรวจและรวมคะแนน" ระบบจะตรวจว่ารหัสไม่ถูกแก้ไข และเก็บคะแนนสูงสุดของแต่ละคนไว้</li><li>กด "คัดลอกไฟล์" แล้วเปิดไฟล์ leaderboard.json ใน repository บน GitHub กดรูปดินสอ ลบข้อความเดิม วางข้อความใหม่ แล้วกด Commit changes</li><li>รอประมาณ 1–2 นาที ตารางในเกมจะอัปเดต</li></ol>
+<textarea id="tc-in" rows="5" placeholder="PH1-..."></textarea>
+<div class="row"><button class="pri" id="tc-go">ตรวจและรวมคะแนน</button><button id="tc-copy" hidden>คัดลอกไฟล์</button></div>
+<p id="tc-msg" class="ink2"></p>
+<pre id="tc-out" hidden></pre>
+</details>
+</div></section>
+</main>
+</div>
+<div class="ov" id="ov"><div class="box" id="ovb" role="dialog" aria-modal="true"></div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const UNI=['#c8102e','#e4261c','#f0531f','#f6821f','#f9ab1c','#f1cf1d','#c5d72b','#69b746','#2f9e6c','#1f8f99','#2175c0','#3157b0','#4b3fa0','#5f2d8e','#6b1f78'];
+const IND={
+ php:{n:'ฟีนอล์ฟทาลีน',r:'8.2–10.0',d:'ไม่มีสี → ชมพู',s:[[0,'#e9eff3'],[8.2,'#eaeff3'],[9,'#f7a6cf'],[10,'#e5198a'],[14,'#c4006f']]},
+ mr:{n:'เมทิลเรด',r:'4.4–6.2',d:'แดง → เหลือง',s:[[0,'#e02d2d'],[4.4,'#e02d2d'],[5.3,'#f08a2a'],[6.2,'#f4c93a'],[14,'#f4c93a']]},
+ btb:{n:'โบรโมไทมอลบลู',r:'6.0–7.6',d:'เหลือง → น้ำเงิน',s:[[0,'#f2cf2e'],[6,'#f2cf2e'],[6.8,'#6fb84a'],[7.6,'#2a69cf'],[14,'#1f4fb0']]},
+ uni:{n:'ยูนิเวอร์ซัล',s:UNI.map((c,i)=>[i,c])}
+};
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function col(k,p){const s=IND[k].s;if(p<=s[0][0])return s[0][1];for(let i=1;i<s.length;i++){if(p<=s[i][0]){const[a,ca]=s[i-1],[b,cb]=s[i],t=(p-a)/(b-a||1),x=hx(ca),y=hx(cb);return'rgb('+x.map((v,j)=>Math.round(v+(y[j]-v)*t)).join(',')+')'}}return s[s.length-1][1]}
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const fmt=n=>Number(n).toLocaleString('en-US');
+
+/* storage + sound */
+let best={sort:0,titr:0,quiz:0},me={n:'',r:''};
+try{Object.assign(best,JSON.parse(localStorage.getItem('phlab.best')||'{}'));Object.assign(me,JSON.parse(localStorage.getItem('phlab.me')||'{}'))}catch(e){}
+const saveBest=()=>{try{localStorage.setItem('phlab.best',JSON.stringify(best))}catch(e){}};
+const saveMe=()=>{try{localStorage.setItem('phlab.me',JSON.stringify(me))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>({best,me}));
+let snd=true,ac=null;
+function beep(f,d=.08,type='sine',v=.08){if(!snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const good=()=>{beep(660,.08,'triangle');setTimeout(()=>beep(990,.12,'triangle'),70)};
+const bad=()=>beep(150,.22,'sawtooth',.05);
+$('#snd').onclick=()=>{snd=!snd;$('#snd-on').style.display=snd?'':'none';$('#snd-off').style.display=snd?'none':'';$('#snd').setAttribute('aria-pressed',snd)};
+
+/* navigation */
+let mode='menu',key=null,stopMode=()=>{};
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));mode=id;$('#home').hidden=id==='menu';$('#tolb').hidden=id==='board';const sc=document.getElementById(id);if(sc)sc.scrollTop=0}
+function leave(){stopMode();stopMode=()=>{};key=null;closeOv()}
+function menu(){leave();show('menu');['sort','titr','quiz'].forEach(k=>$('#b-'+k).textContent=best[k]?'สถิติ '+fmt(best[k]):'ยังไม่เคยเล่น');peek()}
+$('#home').onclick=menu;$('#brand').onclick=menu;
+$('#tolb').onclick=()=>openBoard();$('#menulb').onclick=()=>openBoard();
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>START[b.dataset.go]());
+addEventListener('keydown',e=>{if(key&&!e.repeat&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))key(e)});
+const chips=()=>UNI.map(c=>`<i style="background:${c}"></i>`).join(''),nums=()=>UNI.map((c,i)=>`<span>${i}</span>`).join('');
+$('#chart').innerHTML=chips();$('#chartn').innerHTML=nums();$('#s-chart').innerHTML=chips();$('#s-chartn').innerHTML=nums();
+$('#mbot').innerHTML=[0,1,2,3,4].map(i=>{const x=22+i*42,c=UNI[[1,3,7,10,13][i]];return`<path d="M${x+11} 16h14v18c0 4 12 8 12 18v52c0 4-3 6-6 6H${x+5}c-3 0-6-2-6-6V52c0-10 12-14 12-18z" fill="var(--glass)"/><path d="M${x+2} 62h32v40c0 3-2 4-4 4H${x+6}c-2 0-4-1-4-4z" fill="${c}"/><rect x="${x+9}" y="10" width="18" height="7" rx="2" fill="var(--ink)"/>`}).join('');
+function closeOv(){$('#ov').classList.remove('on')}
+function ov(html){$('#ovb').innerHTML=html;$('#ov').classList.add('on')}
+
+const MAX={sort:3000,titr:3600,quiz:2000};
+function result(m,score,extra){
+ const prev=best[m];if(score>prev){best[m]=score;saveBest()}
+ const f=score/MAX[m];const rank=f>=.85?'นักเคมีระดับเทพ':f>=.6?'นักเคมีฝีมือดี':f>=.35?'ผู้ช่วยแล็บ':'มือใหม่หัดไทเทรต';
+ $('#r-m').textContent={sort:'สถานี 1 · คัดแยกสาร',titr:'สถานี 2 · ไทเทรตเสมือนจริง',quiz:'สถานี 3 · ไขปริศนาโปรตอน'}[m];
+ $('#r-s').textContent=fmt(score);$('#r-r').textContent=rank;$('#r-c').style.background=col('uni',Math.min(7,1+f*6.5));
+ $('#r-b').textContent=score>prev?(prev?'ทำลายสถิติเดิม '+fmt(prev):'สถิติแรกของเครื่องนี้'):'สถิติของเครื่องนี้ '+fmt(prev);
+ $('#r-x').innerHTML=extra||'';
+ $('#r-again').onclick=()=>START[m]();
+ key=e=>{if(e.key==='Enter')$('#r-again').click()};
+ show('result');score>prev?good():beep(520)
+}
+$('#r-send').onclick=()=>openBoard(true);
+/* ---------- STATION 1: sort ---------- */
+const ITEMS=[
+['น้ำกรดแบตเตอรี่',0.8,'มีกรดซัลฟิวริก (H₂SO₄) เข้มข้น เป็นกรดแก่'],
+['กรดในกระเพาะอาหาร',1.5,'คือกรดไฮโดรคลอริก (HCl) ช่วยย่อยโปรตีน'],
+['น้ำมะนาว',2.2,'มีกรดซิตริก จึงมีรสเปรี้ยว'],
+['น้ำอัดลม',2.5,'มีกรดคาร์บอนิกและกรดฟอสฟอริก'],
+['น้ำส้มสายชู',2.8,'มีกรดแอซีติก (CH₃COOH) ประมาณ 5%'],
+['มะขามเปียก',3.0,'มีกรดทาร์ทาริก'],
+['น้ำส้มคั้น',3.5,'มีกรดซิตริกและวิตามินซี (กรดแอสคอร์บิก)'],
+['ฝนกรด',4.3,'เกิดจาก SO₂ และ NOₓ ละลายในน้ำฝน'],
+['โยเกิร์ต',4.4,'แบคทีเรียเปลี่ยนน้ำตาลเป็นกรดแลกติก'],
+['กาแฟดำ',5.0,'มีกรดคลอโรจีนิกและกรดอินทรีย์อื่น'],
+['น้ำฝนธรรมชาติ',5.6,'CO₂ ในอากาศละลายเป็นกรดคาร์บอนิกอ่อน ๆ'],
+['น้ำกลั่น',7.0,'[H₃O⁺] = [OH⁻] = 1 × 10⁻⁷ mol/dm³ ที่ 25 °C'],
+['น้ำเกลือ (NaCl)',7.0,'เกลือของกรดแก่กับเบสแก่ จึงเป็นกลาง'],
+['น้ำเชื่อม (น้ำตาลทราย)',7.0,'น้ำตาลไม่แตกตัวให้ H⁺ หรือ OH⁻'],
+['เอทานอล',7.0,'มีหมู่ –OH แต่ไม่แตกตัวให้ OH⁻ จึงไม่ใช่เบส'],
+['เลือด',7.4,'ร่างกายใช้บัฟเฟอร์คาร์บอเนตคุม pH ไว้ 7.35–7.45'],
+['น้ำทะเล',8.1,'มีไอออนคาร์บอเนตและไบคาร์บอเนต'],
+['ผงฟู (NaHCO₃)',8.3,'โซเดียมไฮโดรเจนคาร์บอเนตเป็นเบสอ่อน'],
+['ยาสีฟัน',9.0,'มีสารเบสอ่อนช่วยสะเทินกรดในปาก'],
+['สบู่',10.0,'ผลิตจากไขมันทำปฏิกิริยากับเบส (สะพอนิฟิเคชัน)'],
+['ยาลดกรด Mg(OH)₂',10.5,'เป็นเบส สะเทินกรดในกระเพาะ'],
+['น้ำขี้เถ้า',11.0,'ขี้เถ้าไม้มี K₂CO₃ ซึ่งเป็นเบส ใช้ทำขนมแบบไทย'],
+['น้ำยาเช็ดกระจก (NH₃)',11.5,'แอมโมเนียรับโปรตอนจากน้ำ ได้ OH⁻'],
+['น้ำปูนใส Ca(OH)₂',12.4,'ใช้ทดสอบแก๊ส CO₂ เพราะขุ่นเมื่อเป่าลงไป'],
+['น้ำยาฟอกขาว',12.5,'มีโซเดียมไฮโปคลอไรต์ (NaOCl) ในสภาพเบส'],
+['โซดาไฟ (NaOH)',13.5,'เบสแก่ กัดผิวหนัง ใช้ล้างท่อตัน']
+];
+let S=null;
+function startSort(){leave();S={t:45,sc:0,cb:1,ok:0,n:0,deck:shuf(ITEMS),busy:false,last:performance.now(),miss:[]};show('sort');nextCard();
+ const iv=setInterval(()=>{const now=performance.now();S.t-=(now-S.last)/1000;S.last=now;if(S.t<=0){S.t=0;hudS();endSort();return}hudS()},100);
+ stopMode=()=>clearInterval(iv);
+ key=e=>{const k={ArrowLeft:'a',ArrowDown:'n',ArrowUp:'n',ArrowRight:'b'}[e.key];if(k){e.preventDefault();answer(k)}}
+}
+function hudS(){$('#s-sc').textContent=fmt(S.sc);$('#s-cb').textContent='×'+S.cb;$('#s-t').textContent=Math.ceil(S.t);$('#s-bar').style.width=(S.t/45*100)+'%';$('#s-barw').classList.toggle('low',S.t<10)}
+function nextCard(){if(!S.deck.length)S.deck=shuf(ITEMS);S.it=S.deck.pop();S.busy=false;
+ $('#s-nm').textContent=S.it[0];$('#s-vd').textContent='';$('#s-fact').textContent='เป็นกรด กลาง หรือเบส ปัดซ้าย ลง หรือขวาก็ได้';$('#s-liq').style.fill='#b9c2c9';$('#s-lab').textContent='?';$('#s-mk').style.opacity=0;$('#s-card').style.transform=''}
+function answer(k){if(!S||S.busy||mode!=='sort'||S.t<=0)return;S.busy=true;S.n++;
+ const p=S.it[1],c=p<7?'a':p>7?'b':'n',ok=k===c,nm={a:'กรด',n:'กลาง',b:'เบส'},gain=20*S.cb;
+ if(ok){S.sc+=gain;S.cb=Math.min(5,S.cb+1);S.ok++;good()}else{S.cb=1;S.t-=3;S.miss.push(S.it);bad()}
+ $('#s-card').style.transform='translateX('+({a:-12,n:0,b:12}[k])+'px)';
+ $('#s-liq').style.fill=col('uni',p);$('#s-lab').textContent='pH '+p.toFixed(1);
+ const m=$('#s-mk');m.style.left=((p+.5)/15*100)+'%';$('#s-mkv').textContent='pH '+p.toFixed(1);m.style.opacity=1;
+ const v=$('#s-vd');v.textContent=ok?`ถูก เป็น${nm[c]} +${gain}`:`ยังไม่ถูก เป็น${nm[c]} เวลา −3 วินาที`;v.className='verdict '+(ok?'ok':'bad');
+ $('#s-fact').textContent=S.it[2];hudS();
+ setTimeout(()=>{if(mode==='sort'&&S.t>0)nextCard()},ok?1000:1900)
+}
+function endSort(){const s=S;leave();
+ const miss=[...new Map(s.miss.map(i=>[i[0],i])).values()].slice(0,5);
+ result('sort',s.sc,`<p>ตอบถูก ${s.ok} จาก ${s.n} ขวด</p>`+(miss.length?`<p class="mut" style="margin-bottom:0">ทบทวนข้อที่พลาด</p><ul>${miss.map(i=>`<li>${i[0]}: pH ประมาณ ${i[1]}</li>`).join('')}</ul>`:''))}
+document.querySelectorAll('.ans button').forEach(b=>b.onclick=()=>answer(b.dataset.k));
+{let x0=null,y0=0;const c=$('#s-card');
+ c.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY});
+ c.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))answer(dx<0?'a':'b');else if(dy>50)answer('n')});
+ c.addEventListener('touchmove',e=>{if(x0!==null)e.preventDefault()},{passive:false});}
+/* ---------- STATION 2: titration ---------- */
+const KW=1e-14,KA=1.8e-5;
+function pHof(c){let lo=0,hi=14;for(let i=0;i<60;i++){const p=(lo+hi)/2,h=10**-p,oh=KW/h;
+  const pos=h+c.na+c.wb*h/(h+KW/KA),neg=oh+c.cl+c.wa*KA/(KA+h);if(pos>neg)lo=p;else hi=p}return(lo+hi)/2}
+const TASKS={
+ sa:{f:'HCl',fn:'กรดไฮโดรคลอริก',kind:'กรดแก่',tit:'NaOH',good:['php','mr','btb'],why:'กรดแก่กับเบสแก่มีช่วง pH กระโดดกว้าง ราว 4–10 อินดิเคเตอร์ทั้งสามจึงใช้ได้'},
+ sb:{f:'NaOH',fn:'โซเดียมไฮดรอกไซด์',kind:'เบสแก่',tit:'HCl',good:['php','mr','btb'],why:'เบสแก่กับกรดแก่มีช่วง pH กระโดดกว้าง ราว 4–10 อินดิเคเตอร์ทั้งสามจึงใช้ได้'},
+ wa:{f:'CH₃COOH',fn:'กรดแอซีติก',kind:'กรดอ่อน',tit:'NaOH',good:['php'],why:'ที่จุดสมมูลได้ CH₃COO⁻ ซึ่งเป็นเบส pH จึงราว 8.7 ต้องใช้อินดิเคเตอร์ที่เปลี่ยนสีในช่วงเบส คือฟีนอล์ฟทาลีน'},
+ wb:{f:'NH₃',fn:'แอมโมเนีย',kind:'เบสอ่อน',tit:'HCl',good:['mr'],why:'ที่จุดสมมูลได้ NH₄⁺ ซึ่งเป็นกรด pH จึงราว 5.3 ต้องใช้อินดิเคเตอร์ที่เปลี่ยนสีในช่วงกรด คือเมทิลเรด'}
+};
+let T=null;
+const ovOn=()=>$('#ov').classList.contains('on');
+function startTitr(){leave();
+ const list=[Math.random()<.5?'sa':'sb','wa','wb'].map(id=>{const veq=Math.round(rnd(15,35)*100)/100;return{id,...TASKS[id],veq,c:veq*.1/25}});
+ T={list,i:0,total:0,log:[]};show('titr');setupTask();stopMode=()=>holdOff();
+}
+function setupTask(){const k=T.list[T.i];Object.assign(T,{k,v:0,ind:null,pts:[],holding:false,done:false});
+ $('#t-h').textContent=`การทดลองที่ ${T.i+1}/3 · ${k.fn} (${k.f}) ${k.kind}`;
+ $('#t-p').textContent=`ในขวดรูปชมพู่มี ${k.f} 25.00 mL ไม่ทราบความเข้มข้น บิวเรตต์บรรจุ ${k.tit} 0.100 mol/dm³ หาปริมาตรที่จุดยุติให้แม่นที่สุด`;
+ $('#t-in').textContent='–';T.pts=[[0,curPH()]];drawT();
+ const opts=shuf(['php','mr','btb']);
+ ov(`<h3>เลือกอินดิเคเตอร์</h3><p class="ink2">ไทเทรต${k.kind} ${k.f} ด้วย ${k.tit} ควรใช้อินดิเคเตอร์ใด</p><div class="opts">${opts.map((o,n)=>`<button data-i="${o}"><span><b style="font-weight:500">${IND[o].n}</b> <kbd class="hide-s">${n+1}</kbd><br><small>ช่วง pH ${IND[o].r} · ${IND[o].d}</small></span><span class="sw" style="background:linear-gradient(90deg,${[0,3,4.4,6,7,8.2,9,10,12].map(p=>col(o,p)).join(',')})"></span></button>`).join('')}</div>`);
+ document.querySelectorAll('#ovb [data-i]').forEach(b=>b.onclick=()=>pickInd(b.dataset.i));
+ key=e=>{const n=+e.key;if(n>=1&&n<=3)pickInd(opts[n-1])};
+}
+function pickInd(i){const k=T.k,ok=k.good.includes(i);T.indPts=ok?200:0;T.ind=ok?i:k.good[0];ok?good():bad();
+ ov(`<h3 class="${ok?'ok':'bad'}">${ok?'เลือกถูก +200':'ยังไม่เหมาะ'}</h3><p>${k.why}</p>${ok?'':`<p>รอบนี้จะใช้<b style="font-weight:500">${IND[T.ind].n}</b>แทน</p>`}<p class="ink2" style="font-size:15px">เปิดก๊อกเร็ว ๆ ช่วงแรก พอสีเริ่มเปลี่ยนแล้วหายไป ให้หยดทีละหยด แล้วกด "ถึงจุดยุติ" ทันทีที่สีเปลี่ยนถาวร</p><div class="row"><button class="pri" id="go">เริ่มไทเทรต</button></div>`);
+ $('#go').onclick=begin;key=e=>{if(e.key==='Enter')begin()};
+}
+function begin(){closeOv();$('#t-in').textContent=IND[T.ind].n;drawT();
+ key=e=>{if(e.key===' '){e.preventDefault();holdOn()}else if(e.key==='d'||e.key==='D')add(.05,true);else if(e.key==='Enter')submit()};
+}
+addEventListener('keyup',e=>{if(e.key===' '&&mode==='titr')holdOff()});
+function curPH(){const k=T.k,V=(25+T.v)/1000,n0=k.c*.025,nt=.1*T.v/1000,c={na:0,cl:0,wa:0,wb:0};
+ c[{sa:'cl',sb:'na',wa:'wa',wb:'wb'}[k.id]]=n0;if(k.tit==='NaOH')c.na+=nt;else c.cl+=nt;for(const x in c)c[x]/=V;return pHof(c)}
+let lastDrop=0;
+function add(dv,single){if(!T||T.done||!T.ind||ovOn())return;
+ T.v=Math.min(50,T.v+dv);const p=curPH(),l=T.pts[T.pts.length-1];
+ if(T.v-l[0]>.04||Math.abs(p-l[1])>.04||single)T.pts.push([T.v,p]);
+ const now=performance.now();if(single||now-lastDrop>110){lastDrop=now;spawnDrop();if(single)beep(880,.04,'sine',.04)}
+ drawT();if(T.v>=50){holdOff();submit()}}
+function spawnDrop(){const fig=$('#t-fig'),r=$('#t-svg').getBoundingClientRect(),fr=fig.getBoundingClientRect();
+ const sc=Math.min(r.width/200,r.height/300),ox=r.left-fr.left+(r.width-200*sc)/2,oy=r.top-fr.top+(r.height-300*sc);
+ const d=document.createElement('div');d.className='drop';d.style.left=(ox+100*sc-4)+'px';d.style.top=(oy+176*sc)+'px';
+ d.style.setProperty('--d',((300-(50+38*T.v/50)-6-176)*sc)+'px');d.style.background=$('#t-bl').getAttribute('fill');fig.appendChild(d);setTimeout(()=>d.remove(),480)}
+let raf=0,ht=0,tl=0;
+function holdOn(){if(!T||T.done||!T.ind||T.holding||ovOn())return;T.holding=true;$('#t-pour').classList.add('hold');ht=0;tl=performance.now();
+ const step=now=>{if(!T.holding)return;const dt=Math.min(.05,(now-tl)/1000);tl=now;ht+=dt;add(Math.min(3,.4+ht*.9)*dt);raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+function holdOff(){if(!T)return;T.holding=false;cancelAnimationFrame(raf);$('#t-pour').classList.remove('hold')}
+{const b=$('#t-pour');b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);holdOn()});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,holdOff));b.addEventListener('contextmenu',e=>e.preventDefault())}
+$('#t-d').onclick=()=>add(.05,true);$('#t-stop').onclick=()=>submit();
+function drawT(){if(!T)return;const p=curPH();
+ $('#t-v').textContent=T.v.toFixed(2)+' mL';$('#t-ph').textContent=T.ind?p.toFixed(2):'–';
+ const lh=50+38*T.v/50,L=$('#t-liq');L.setAttribute('y',300-lh);L.setAttribute('height',lh);L.style.fill=T.ind?col(T.ind,p):'#eef2f5';
+ const bl=$('#t-bl');bl.setAttribute('y',8+140*T.v/50);bl.setAttribute('height',140*(1-T.v/50));bl.setAttribute('fill',T.k.tit==='NaOH'?'#a9d3f0':'#cfe6c4');
+ $('#t-gr').innerHTML=[0,10,20,30,40,50].map(m=>{const y=8+140*m/50;return`<line x1="91" x2="${m%20?98:102}" y1="${y}" y2="${y}"/><text x="114" y="${y+4}" font-size="9" fill="var(--mut)" stroke="none" font-family="IBM Plex Mono">${m}</text>`}).join('');
+ drawCurve()}
+function drawCurve(){const cv=$('#t-cv'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H||!T)return;const dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const cs=getComputedStyle(document.body),mut=cs.getPropertyValue('--mut').trim()||'#888',ink=cs.color;
+ const m={l:30,r:12,t:12,b:24},w=W-m.l-m.r,h=H-m.t-m.b,X=v=>m.l+v/50*w,Y=p=>m.t+h-p/14*h;
+ g.font='11px "IBM Plex Mono", monospace';g.fillStyle=mut;g.strokeStyle=mut;g.globalAlpha=.25;g.lineWidth=1;
+ [0,7,14].forEach(p=>{g.beginPath();g.moveTo(m.l,Y(p));g.lineTo(W-m.r,Y(p));g.stroke()});g.globalAlpha=1;
+ [0,7,14].forEach(p=>g.fillText(p,6,Y(p)+4));(W<300?[0,25,50]:[0,10,20,30,40,50]).forEach(v=>g.fillText(v,X(v)-6,H-6));
+ g.fillText('mL',W-m.r-16,m.t+h-6);
+ if(T.ind){const r=IND[T.ind].r.split('–').map(Number);g.fillStyle=col(T.ind,(r[0]+r[1])/2);g.globalAlpha=.18;g.fillRect(m.l,Y(r[1]),w,Y(r[0])-Y(r[1]));g.globalAlpha=1}
+ if(T.done){g.setLineDash([4,4]);g.strokeStyle=ink;g.beginPath();g.moveTo(X(T.k.veq),m.t);g.lineTo(X(T.k.veq),m.t+h);g.stroke();g.setLineDash([])}
+ g.lineWidth=3;g.lineJoin='round';g.lineCap='round';for(let i=1;i<T.pts.length;i++){const[a,pa]=T.pts[i-1],[b,pb]=T.pts[i];g.strokeStyle=col('uni',(pa+pb)/2);g.beginPath();g.moveTo(X(a),Y(pa));g.lineTo(X(b),Y(pb));g.stroke()}
+ const[lv,lp]=T.pts[T.pts.length-1];g.fillStyle=ink;g.beginPath();g.arc(X(lv),Y(lp),4,0,7);g.fill()}
+const cro=new ResizeObserver(()=>{if(mode==='titr')drawCurve()});cro.observe($('#t-cv'));
+function submit(){if(!T||T.done||!T.ind||ovOn())return;holdOff();T.done=true;drawT();
+ const k=T.k,err=Math.abs(T.v-k.veq),acc=Math.round(1000*Math.max(0,1-err/1.5)),pts=acc+T.indPts;T.total+=pts;
+ const cCalc=.1*T.v/25;T.log.push({f:k.f,v:T.v,veq:k.veq,pts});err<.15?good():err<.6?beep(520):bad();
+ const last=T.i===2;
+ ov(`<h3>${err<.1?'แม่นยำมาก':err<.5?'ใกล้แล้ว':err<1.5?'พอใช้':'คลาดเคลื่อนมาก'} <span class="mono">+${pts}</span></h3>
+ <p>ใช้ไป <b class="mono">${T.v.toFixed(2)} mL</b> จุดสมมูลจริง <b class="mono">${k.veq.toFixed(2)} mL</b> คลาดเคลื่อน <span class="mono">${err.toFixed(2)} mL</span></p>
+ <p>คำนวณความเข้มข้นของ ${k.f}<br><span class="ink2">mol ${k.tit} = mol ${k.f} เพราะทำปฏิกิริยากัน 1 : 1</span><br><span class="mono">C = (0.100 × ${T.v.toFixed(2)}) ÷ 25.00 = ${cCalc.toFixed(4)}</span> mol/dm³<br><span class="mut">ค่าจริง <span class="mono">${k.c.toFixed(4)}</span> mol/dm³</span></p>
+ <p class="mut" style="font-size:14px">ความแม่นยำ ${acc}/1000 · อินดิเคเตอร์ ${T.indPts}/200</p>
+ <div class="row"><button class="pri" id="nx">${last?'ดูผลรวม':'การทดลองถัดไป'}</button><button id="see">ดูกราฟก่อน</button></div>`);
+ const nx=()=>{if(last){const t=T;leave();result('titr',t.total,`<ul>${t.log.map(l=>`<li>${l.f}: ใช้ ${l.v.toFixed(2)} mL จากจุดสมมูล ${l.veq.toFixed(2)} mL ได้ ${l.pts}</li>`).join('')}</ul>`)}else{T.i++;setupTask()}};
+ $('#nx').onclick=nx;$('#see').onclick=()=>{closeOv();const b=document.createElement('button');b.className='pri';b.textContent=last?'ดูผลรวม':'การทดลองถัดไป';b.style.marginTop='8px';b.onclick=nx;$('#t-p').append(document.createElement('br'),b);key=e=>{if(e.key==='Enter')nx()}};
+ key=e=>{if(e.key==='Enter')nx()}
+}
+/* ---------- STATION 3: quiz ---------- */
+const QB=[
+['ตามทฤษฎีของอาร์เรเนียส กรดคือสารที่',['ละลายน้ำแล้วแตกตัวให้ H⁺ (H₃O⁺)','ละลายน้ำแล้วแตกตัวให้ OH⁻','รับคู่อิเล็กตรอน','มีรสฝาดและลื่นมือ'],'อาร์เรเนียส: กรดให้ H⁺ ในน้ำ เบสให้ OH⁻ ในน้ำ'],
+['ตามทฤษฎีของเบรินสเตด-ลาวรี เบสคือสารที่',['รับโปรตอน (H⁺)','ให้โปรตอน (H⁺)','ให้คู่อิเล็กตรอนเสมอ','ต้องมี OH⁻ ในโมเลกุล'],'เบรินสเตด-ลาวรี: กรดให้โปรตอน เบสรับโปรตอน NH₃ จึงเป็นเบสได้แม้ไม่มี OH⁻'],
+['HCl + H₂O → H₃O⁺ + Cl⁻ เบสคอนจูเกตของ HCl คือ',['Cl⁻','H₃O⁺','H₂O','OH⁻'],'HCl ให้โปรตอนแล้วเหลือ Cl⁻ จึงเป็นคู่คอนจูเกตกัน'],
+['NH₃ + H₂O ⇌ NH₄⁺ + OH⁻ น้ำในปฏิกิริยานี้ทำหน้าที่เป็น',['กรด','เบส','เกลือ','อินดิเคเตอร์'],'น้ำให้โปรตอนแก่ NH₃ จึงเป็นกรด น้ำเป็นได้ทั้งกรดและเบส (แอมโฟเทอริก)'],
+['เบสคอนจูเกตของ H₂SO₄ คือ',['HSO₄⁻','SO₄²⁻','H₃O⁺','H₂O'],'H₂SO₄ ให้โปรตอน 1 ตัวได้ HSO₄⁻'],
+['สารใดเป็นแอมโฟเทอริก คือเป็นได้ทั้งกรดและเบส',['HCO₃⁻','Cl⁻','Na⁺','HCl'],'HCO₃⁻ ให้โปรตอนได้ (เป็น CO₃²⁻) และรับโปรตอนได้ (เป็น H₂CO₃)'],
+['จุ่มกระดาษลิตมัสสีน้ำเงินลงในสารละลายกรด จะเห็นว่า',['เปลี่ยนเป็นสีแดง','คงเป็นสีน้ำเงิน','เปลี่ยนเป็นสีชมพู','เปลี่ยนเป็นสีเขียว'],'กรดเปลี่ยนลิตมัสน้ำเงินเป็นแดง เบสเปลี่ยนลิตมัสแดงเป็นน้ำเงิน'],
+['หยดฟีนอล์ฟทาลีนลงในสารละลาย NaOH จะได้สี',['ชมพู','ไม่มีสี','เหลือง','แดงส้ม'],'ฟีนอล์ฟทาลีนไม่มีสีในกรดและกลาง เป็นสีชมพูเมื่อ pH ประมาณ 8.2 ขึ้นไป'],
+['ปฏิกิริยาสะเทินระหว่างกรดแก่กับเบสแก่ได้ผลิตภัณฑ์คือ',['เกลือและน้ำ','เกลือและแก๊สไฮโดรเจน','น้ำและแก๊สคาร์บอนไดออกไซด์','เบสคอนจูเกตอย่างเดียว'],'เช่น HCl + NaOH → NaCl + H₂O'],
+['ข้อใดเป็นกรดแก่',['HNO₃','CH₃COOH','H₂CO₃','HF'],'กรดแก่ที่ควรจำ: HCl, HBr, HI, HNO₃, H₂SO₄, HClO₄ แตกตัวได้เกือบ 100%'],
+['สารละลายบัฟเฟอร์ประกอบด้วย',['กรดอ่อนกับเกลือของกรดอ่อนนั้น','กรดแก่กับเบสแก่','กรดแก่กับเกลือของกรดแก่','น้ำกลั่นกับเกลือแกง'],'เช่น CH₃COOH กับ CH₃COONa ช่วยต้านไม่ให้ pH เปลี่ยนมากเมื่อเติมกรดหรือเบสเล็กน้อย'],
+['ถ้า pH ลดลง 2 หน่วย [H₃O⁺] จะเปลี่ยนไปอย่างไร',['เพิ่มขึ้น 100 เท่า','เพิ่มขึ้น 2 เท่า','ลดลง 100 เท่า','ลดลง 2 เท่า'],'pH = −log[H₃O⁺] ลดลง 1 หน่วย [H₃O⁺] เพิ่ม 10 เท่า ลดลง 2 หน่วยจึงเพิ่ม 100 เท่า'],
+['กรดทำปฏิกิริยากับโลหะ Mg ได้แก๊สใด',['H₂','CO₂','O₂','Cl₂'],'Mg + 2HCl → MgCl₂ + H₂'],
+['กรดทำปฏิกิริยากับหินปูน (CaCO₃) ได้แก๊สใด',['CO₂','H₂','O₂','NH₃'],'CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂ ฝนกรดจึงกัดกร่อนรูปปั้นหินอ่อน'],
+['เกลือชนิดใดละลายน้ำแล้วเป็นเบส',['CH₃COONa','NaCl','NH₄Cl','KNO₃'],'CH₃COO⁻ เป็นเบสคอนจูเกตของกรดอ่อน รับโปรตอนจากน้ำแล้วได้ OH⁻'],
+['ไทเทรตกรดอ่อนด้วยเบสแก่ ที่จุดสมมูล pH เป็นอย่างไร',['มากกว่า 7','เท่ากับ 7','น้อยกว่า 7','เท่ากับ 0'],'ที่จุดสมมูลมีเบสคอนจูเกตของกรดอ่อนอยู่ pH จึงมากกว่า 7 ใช้ฟีนอล์ฟทาลีน']
+];
+const sup=n=>String(n).split('').map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(d)]).join('');
+function genQ(){const t=Math.random()*3|0,n=2+(Math.random()*10|0);let q,a,ex;
+ if(t===0){q=`[H₃O⁺] = 1 × 10⁻${sup(n)} mol/dm³ สารละลายนี้มี pH เท่าไร`;a=n;ex=`pH = −log(1 × 10⁻${sup(n)}) = ${n}`}
+ else if(t===1){q=`[OH⁻] = 1 × 10⁻${sup(n)} mol/dm³ ที่ 25 °C สารละลายนี้มี pH เท่าไร`;a=14-n;ex=`pOH = ${n} จึงได้ pH = 14 − ${n} = ${14-n}`}
+ else{const k=1+(Math.random()*4|0),base=Math.random()<.5;q=`สารละลาย ${base?'NaOH':'HCl'} เข้มข้น ${(10**-k).toFixed(k)} mol/dm³ มี pH เท่าไร`;a=base?14-k:k;ex=base?`เบสแก่แตกตัวหมด [OH⁻] = 10⁻${sup(k)} pOH = ${k} จึงได้ pH = ${14-k}`:`กรดแก่แตกตัวหมด [H₃O⁺] = 10⁻${sup(k)} จึงได้ pH = ${k}`}
+ const d=new Set([a]);for(const x of[14-a,a+1,a-1,a+2,a-2])if(x>=0&&x<=14&&d.size<4)d.add(x);
+ return[q,[...d].map(String),ex]}
+let Q=null;
+function startQuiz(){leave();Q={list:shuf(shuf(QB).slice(0,7).concat([genQ(),genQ(),genQ()])),i:0,sc:0,ok:0,t:20,timer:0};show('quiz');askQ();stopMode=()=>clearInterval(Q.timer)}
+function askQ(){const[q,o,ex]=Q.list[Q.i],right=o[0],opts=shuf(o);Q.right=opts.indexOf(right);Q.ex=ex;Q.lock=false;Q.t=20;
+ $('#q-n').textContent=`${Q.i+1}/10`;$('#q-sc').textContent=fmt(Q.sc);$('#q-q').textContent=q;
+ $('#q-o').innerHTML=opts.map((x,i)=>`<button><kbd>${i+1}</kbd><span></span></button>`).join('');
+ [...$('#q-o').children].forEach((b,i)=>{b.querySelector('span').textContent=opts[i];b.onclick=()=>pickQ(i)});
+ $('#q-ex').style.display='none';$('#q-next').hidden=true;
+ clearInterval(Q.timer);const t0=performance.now();Q.timer=setInterval(()=>{Q.t=Math.max(0,20-(performance.now()-t0)/1000);$('#q-t').textContent=Math.ceil(Q.t);$('#q-bar').style.width=(Q.t/20*100)+'%';$('#q-barw').classList.toggle('low',Q.t<6);if(Q.t<=0)pickQ(-1)},100);
+ key=e=>{const n=+e.key;if(n>=1&&n<=4&&!Q.lock)pickQ(n-1);else if(e.key==='Enter'&&Q.lock)nextQ()}
+}
+function pickQ(i){if(Q.lock)return;Q.lock=true;clearInterval(Q.timer);const ok=i===Q.right,bs=$('#q-o').children;
+ bs[Q.right].classList.add('right');if(i>=0&&!ok)bs[i].classList.add('wrong');
+ let gain=0;if(ok){gain=100+Math.round(Q.t*5);Q.sc+=gain;Q.ok++;good()}else bad();
+ const ex=$('#q-ex');ex.innerHTML='<b style="font-weight:500"></b> <span></span>';const hb=ex.querySelector('b');hb.className=ok?'ok':'bad';hb.textContent=ok?`ถูก +${gain}`:i<0?'หมดเวลา':'ยังไม่ถูก';ex.querySelector('span').textContent=Q.ex;ex.style.display='block';
+ $('#q-sc').textContent=fmt(Q.sc);const nb=$('#q-next');nb.hidden=false;nb.textContent=Q.i===9?'ดูผลรวม':'ข้อต่อไป';nb.focus({preventScroll:true})}
+function nextQ(){if(Q.i===9){const q=Q;leave();result('quiz',q.sc,`<p>ตอบถูก ${q.ok} จาก 10 ข้อ</p>`)}else{Q.i++;askQ()}}
+$('#q-next').onclick=nextQ;
+/* ---------- leaderboard (leaderboard.json on GitHub) ---------- */
+const START={sort:startSort,titr:startTitr,quiz:startQuiz};
+const SALT='phlab-2569-chem';
+function h32(s){let h=0x811c9dc5;for(const ch of s){h^=ch.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)}
+function mkCode(n,r){const j=JSON.stringify([n,r,best.sort|0,best.titr|0,best.quiz|0]);return'PH1-'+btoa(unescape(encodeURIComponent(j))).replace(/=+$/,'')+'-'+h32(SALT+j)}
+const okN=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max;
+function readCode(c){const m=c.match(/^PH1-([A-Za-z0-9+/]+)-([0-9a-z]+)$/);if(!m)return null;
+ try{const j=decodeURIComponent(escape(atob(m[1])));if(h32(SALT+j)!==m[2])return null;const[n,r,s,t,q]=JSON.parse(j);
+  if(typeof n!=='string'||typeof r!=='string'||!n.trim()||!okN(s,20000)||!okN(t,3600)||!okN(q,2000))return null;
+  return{name:n.trim().slice(0,24),room:r.trim().slice(0,12),sort:s,titr:t,quiz:q}}catch(e){return null}}
+let LB={updated:'',players:[]},lbState='loading';
+function clean(p){return{name:String(p?.name??'').slice(0,24),room:String(p?.room??'').slice(0,12),sort:Math.max(0,Number(p?.sort)||0),titr:Math.max(0,Number(p?.titr)||0),quiz:Math.max(0,Number(p?.quiz)||0)}}
+const tot=p=>p.sort+p.titr+p.quiz;
+fetch('leaderboard.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{LB={updated:String(d?.updated??''),players:Array.isArray(d?.players)?d.players.map(clean).filter(p=>p.name):[]};lbState='ok'}).catch(()=>{lbState='none'}).finally(()=>{peek();if(mode==='board')renderBoard()});
+function peek(){const el=$('#lbpeek');if(lbState==='loading'){el.textContent='กำลังโหลด';return}
+ const ps=LB.players.slice().sort((a,b)=>tot(b)-tot(a)).slice(0,3);
+ el.textContent=ps.length?'อันดับ 1–3: '+ps.map(p=>p.name).join(', '):lbState==='none'?'ยังเปิดไฟล์ตารางไม่ได้ ดูวิธีตั้งค่าในหน้าตาราง':'ยังไม่มีใครขึ้นตาราง ส่งรหัสคะแนนให้ครูได้เลย'}
+function renderBoard(){
+ const rooms=[...new Set(LB.players.map(p=>p.room).filter(Boolean))].sort(),sel=$('#lb-room'),cur=sel.value;
+ sel.innerHTML='<option value="">ทุกห้อง</option>'+rooms.map(r=>`<option>${esc(r)}</option>`).join('');sel.value=rooms.includes(cur)?cur:'';sel.hidden=!rooms.length;
+ $('#lb-up').textContent=LB.updated?'อัปเดตล่าสุด '+LB.updated:'';
+ const ps=LB.players.filter(p=>!sel.value||p.room===sel.value).sort((a,b)=>tot(b)-tot(a));
+ $('#lb-t').innerHTML=ps.length?`<table><thead><tr><th>อันดับ</th><th>ชื่อ</th><th>ห้อง</th><th class="num hide-s">คัดแยก</th><th class="num hide-s">ไทเทรต</th><th class="num hide-s">ควิซ</th><th class="num">รวม</th></tr></thead><tbody>${ps.map((p,i)=>`<tr><td class="num" style="text-align:left">${i+1}</td><td>${esc(p.name)}</td><td>${esc(p.room)}</td><td class="num mono hide-s">${fmt(p.sort)}</td><td class="num mono hide-s">${fmt(p.titr)}</td><td class="num mono hide-s">${fmt(p.quiz)}</td><td class="num mono tot">${fmt(tot(p))}</td></tr>`).join('')}</tbody></table>`
+ :`<div class="empty">${lbState==='none'?'ยังเปิดไฟล์ leaderboard.json ไม่ได้ ตารางจะแสดงเมื่อเกมอยู่บน GitHub Pages พร้อมไฟล์นี้':lbState==='loading'?'กำลังโหลดตาราง':'ยังไม่มีใครขึ้นตาราง ส่งรหัสคะแนนให้ครูเพื่อเป็นคนแรก'}</div>`;
+ $('#me-n').value=me.n;$('#me-r').value=me.r;$('#me-s').textContent=fmt(best.sort);$('#me-t').textContent=fmt(best.titr);$('#me-q').textContent=fmt(best.quiz);meCode()}
+$('#lb-room').onchange=renderBoard;
+function meCode(){const n=$('#me-n').value.trim(),r=$('#me-r').value.trim(),a=$('#me-code'),b=$('#me-copy');
+ if(!n||!r){a.value='';a.placeholder='ใส่ชื่อและห้องก่อน';b.disabled=true;return}
+ if(!best.sort&&!best.titr&&!best.quiz){a.value='';a.placeholder='เล่นอย่างน้อยหนึ่งสถานีก่อน';b.disabled=true;return}
+ a.value=mkCode(n,r);b.disabled=false;b.textContent='คัดลอกรหัส'}
+['me-n','me-r'].forEach(id=>$('#'+id).addEventListener('input',()=>{me={n:$('#me-n').value.trim(),r:$('#me-r').value.trim()};saveMe();meCode()}));
+async function copy(text,btn,ta){try{await navigator.clipboard.writeText(text);btn.textContent='คัดลอกแล้ว'}catch(e){if(ta){ta.focus();ta.select()}btn.textContent='เลือกข้อความแล้ว กดคัดลอกเอง'}}
+$('#me-copy').onclick=()=>copy($('#me-code').value,$('#me-copy'),$('#me-code'));
+function openBoard(focus){leave();show('board');renderBoard();key=null;if(focus&&!me.n)setTimeout(()=>$('#me-n').focus(),50)}
+const today=()=>{const d=new Date(),p=x=>String(x).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+let tcOut='';
+$('#tc-go').onclick=()=>{const raw=$('#tc-in').value,codes=raw.match(/PH1-[A-Za-z0-9+/]+-[0-9a-z]+/g)||[];
+ const map=new Map(LB.players.map(p=>[(p.name+'|'+p.room).toLowerCase(),{...p}]));let good_=0,badN=0;
+ for(const c of codes){const p=readCode(c);if(!p){badN++;continue}good_++;const k=(p.name+'|'+p.room).toLowerCase(),o=map.get(k);
+  map.set(k,o?{...o,sort:Math.max(o.sort,p.sort),titr:Math.max(o.titr,p.titr),quiz:Math.max(o.quiz,p.quiz)}:p)}
+ const players=[...map.values()].sort((a,b)=>tot(b)-tot(a));
+ tcOut=JSON.stringify({updated:today(),players},null,1);
+ $('#tc-msg').textContent=codes.length?`รหัสใช้ได้ ${good_} รายการ${badN?` · ใช้ไม่ได้ ${badN} รายการ (อาจพิมพ์ผิดหรือถูกแก้ไข)`:''} · รวมทั้งตาราง ${players.length} คน`:'ไม่พบรหัสที่ขึ้นต้นด้วย PH1-';
+ const o=$('#tc-out');o.textContent=tcOut;o.hidden=!codes.length;$('#tc-copy').hidden=!codes.length;$('#tc-copy').textContent='คัดลอกไฟล์'};
+$('#tc-copy').onclick=()=>copy(tcOut,$('#tc-copy'));
+
+const boot=d=>{if(d&&d.best)Object.assign(best,d.best);if(d&&d.me)Object.assign(me,d.me);location.hash==='#teacher'?(openBoard(),$('#teach').open=true):menu()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
